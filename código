@@ -1,0 +1,134 @@
+import pygame
+import random
+
+largura_tela = 800
+altura_tela = 600
+
+rodando = True
+fps = 10  # velocidade da cobra
+
+lado_quadrado = 20
+
+# posição inicial da cobra
+xq = largura_tela // 2
+yq = altura_tela // 2
+
+# movimento
+dx = lado_quadrado
+dy = 0
+
+# corpo da cobra
+cobra = []
+tamanho_cobra = 3
+
+# comida
+comida_x = random.randrange(0, largura_tela, lado_quadrado)
+comida_y = random.randrange(0, altura_tela, lado_quadrado)
+
+
+def reiniciar_jogo():
+    global xq, yq, dx, dy, cobra, tamanho_cobra
+
+    xq = largura_tela // 2
+    yq = altura_tela // 2
+
+    dx = lado_quadrado
+    dy = 0
+
+    cobra = []
+    tamanho_cobra = 3
+
+
+def proc_eventos():
+    global rodando, dx, dy
+
+    for evento in pygame.event.get():
+        if evento.type == pygame.QUIT:
+            rodando = False
+
+        if evento.type == pygame.KEYDOWN:
+            if evento.key == pygame.K_UP and dy == 0:
+                dx = 0
+                dy = -lado_quadrado
+
+            if evento.key == pygame.K_DOWN and dy == 0:
+                dx = 0
+                dy = lado_quadrado
+
+            if evento.key == pygame.K_LEFT and dx == 0:
+                dx = -lado_quadrado
+                dy = 0
+
+            if evento.key == pygame.K_RIGHT and dx == 0:
+                dx = lado_quadrado
+                dy = 0
+
+
+def proc_movimento():
+    global xq, yq
+    xq += dx
+    yq += dy
+
+
+def proc_colisoes():
+    global xq, yq, cobra
+
+    # colisão com parede → reinicia
+    if xq < 0 or xq >= largura_tela or yq < 0 or yq >= altura_tela:
+        reiniciar_jogo()
+
+    # colisão com o próprio corpo
+    for parte in cobra[:-1]:
+        if parte == [xq, yq]:
+            reiniciar_jogo()
+
+
+def proc_comida():
+    global comida_x, comida_y, tamanho_cobra
+
+    # colisão da cabeça com comida
+    if xq == comida_x and yq == comida_y:
+        comida_x = random.randrange(0, largura_tela, lado_quadrado)
+        comida_y = random.randrange(0, altura_tela, lado_quadrado)
+        tamanho_cobra += 1
+
+
+def atualizar_cobra():
+    global cobra
+
+    cabeca = [xq, yq]
+    cobra.append(cabeca)
+
+    if len(cobra) > tamanho_cobra:
+        del cobra[0]
+
+
+def desenhar(tela):
+    tela.fill("#5593AE")
+
+    # comida
+    pygame.draw.rect(tela, "#00FF00", (comida_x, comida_y, lado_quadrado, lado_quadrado))
+
+    # cobra
+    for parte in cobra:
+        pygame.draw.rect(tela, "#FF0000", (parte[0], parte[1], lado_quadrado, lado_quadrado))
+
+    pygame.display.flip()
+
+
+if __name__ == "__main__":
+    pygame.init()
+    tela = pygame.display.set_mode((largura_tela, altura_tela))
+    pygame.display.set_caption("Snake - Pygame")
+    relogio = pygame.time.Clock()
+
+    while rodando:
+        proc_eventos()
+        proc_movimento()
+        proc_colisoes()
+        proc_comida()
+        atualizar_cobra()
+        desenhar(tela)
+        relogio.tick(fps)
+
+    pygame.quit()
